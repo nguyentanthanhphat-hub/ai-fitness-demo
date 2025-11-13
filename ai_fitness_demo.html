@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Fit Planner / AI Lập Kế Hoạch Sức Khỏe</title>
+  <style>
+    body{font-family: Arial, Helvetica, sans-serif; background:#f5f7fb; margin:0; padding:20px;}
+    .container{max-width:900px;margin:0 auto;background:#fff;padding:24px;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,0.08);}
+    header{display:flex;align-items:center;gap:16px;}
+    header img{width:120px;height:auto;}
+    h1{margin:0;font-size:20px;}
+    .lang-switch{margin-left:auto;}
+    label{display:block;margin-top:12px;font-weight:600;}
+    input, select{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:1px solid #ddd;}
+    button{margin-top:14px;padding:10px 14px;border:none;border-radius:8px;background:#4caf50;color:#fff;font-weight:700;cursor:pointer}
+    .result{margin-top:20px;background:#fbfffb;padding:14px;border-radius:8px;border:1px solid #e6f4ea;}
+    .meal, .workout{margin-top:10px;padding:10px;border-radius:6px;background:#fff;border:1px solid #eee;}
+    .row{display:flex;gap:12px;flex-wrap:wrap;}
+    .col{flex:1 1 200px;}
+    footer{font-size:12px;color:#666;margin-top:18px;text-align:right;}
+    .qr{margin-top:10px;}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <img src="logo.png" alt="logo" />
+      <div>
+        <h1 id="app-name">AI Fit Planner</h1>
+        <div id="app-sub">AI Lập Kế Hoạch Sức Khỏe — Ứng dụng gợi ý thực đơn & luyện tập</div>
+      </div>
+      <div class="lang-switch">
+        <select id="lang">
+          <option value="vi">Tiếng Việt</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+    </header>
+
+    <section id="form-section">
+      <label id="lbl-age">Tuổi / Age</label>
+      <input id="age" type="number" min="10" max="100" value="25" />
+      <div class="row">
+        <div class="col"><label id="lbl-gender">Giới tính / Gender</label>
+          <select id="gender"><option value="male">Nam / Male</option><option value="female">Nữ / Female</option></select>
+        </div>
+        <div class="col"><label id="lbl-height">Chiều cao (cm) / Height (cm)</label><input id="height" type="number" value="170" /></div>
+        <div class="col"><label id="lbl-weight">Cân nặng (kg) / Weight (kg)</label><input id="weight" type="number" value="65" /></div>
+      </div>
+      <label id="lbl-goal">Mục tiêu / Goal</label>
+      <select id="goal">
+        <option value="maintain">Duy trì / Maintain</option>
+        <option value="lose">Giảm cân / Lose weight</option>
+        <option value="gain">Tăng cơ / Gain muscle</option>
+      </select>
+      <label id="lbl-pref">Sở thích ẩm thực (optional) / Food preference</label>
+      <input id="pref" type="text" placeholder="Ví dụ: chay, ít đường / e.g. vegetarian, low sugar" />
+      <button id="gen">Tạo kế hoạch / Generate plan</button>
+      <div style="margin-top:8px;"><button id="download" style="background:#1976d2">Tải PDF kết quả / Download PDF</button></div>
+    </section>
+
+    <section id="result" class="result" style="display:none;">
+      <h3 id="result-title">Kế hoạch gợi ý / Suggested plan</h3>
+      <div id="summary"></div>
+      <div id="meals"></div>
+      <div id="workouts"></div>
+      <div class="qr"><img id="qrimg" src="qr.png" alt="qr" width="120"/></div>
+    </section>
+
+    <footer>© <span id="footer-year"></span> AI Fit Planner</footer>
+  </div>
+
+<script>
+const i18n = {
+  vi: {
+    appName: "AI Fit Planner",
+    sub: "AI Lập Kế Hoạch Sức Khỏe — Gợi ý thực đơn & luyện tập",
+    age: "Tuổi",
+    gender: "Giới tính",
+    height: "Chiều cao (cm)",
+    weight: "Cân nặng (kg)",
+    goal: "Mục tiêu",
+    pref: "Sở thích ẩm thực (tùy chọn)",
+    generate: "Tạo kế hoạch",
+    suggested: "Kế hoạch gợi ý",
+    calories: "Nhu cầu calo ước tính",
+    mealplan: "Thực đơn 7 ngày (mẫu)",
+    workoutplan: "Kế hoạch tập luyện",
+    download: "Tải PDF kết quả"
+  },
+  en: {
+    appName: "AI Fit Planner",
+    sub: "AI Personalized Meal & Workout Planner",
+    age: "Age",
+    gender: "Gender",
+    height: "Height (cm)",
+    weight: "Weight (kg)",
+    goal: "Goal",
+    pref: "Food preference (optional)",
+    generate: "Generate plan",
+    suggested: "Suggested plan",
+    calories: "Estimated daily calories",
+    mealplan: "7-day sample meal plan",
+    workoutplan: "Workout plan",
+    download: "Download PDF"
+  }
+};
+
+function setLang(lang){
+  document.getElementById('app-name').innerText = i18n[lang].appName;
+  document.getElementById('app-sub').innerText = i18n[lang].sub;
+  document.getElementById('lbl-age').innerText = i18n[lang].age + " / Age";
+  document.getElementById('lbl-gender').innerText = i18n[lang].gender + " / Gender";
+  document.getElementById('lbl-height').innerText = i18n[lang].height + " / Height (cm)";
+  document.getElementById('lbl-weight').innerText = i18n[lang].weight + " / Weight (kg)";
+  document.getElementById('lbl-goal').innerText = i18n[lang].goal + " / Goal";
+  document.getElementById('lbl-pref').innerText = i18n[lang].pref + " / Food preference";
+  document.getElementById('gen').innerText = (lang==='vi'? 'Tạo kế hoạch / Generate plan' : 'Generate plan / Tạo kế hoạch');
+  document.getElementById('download').innerText = (lang==='vi'? 'Tải PDF kết quả / Download PDF' : 'Download PDF / Tải PDF kết quả');
+  document.getElementById('result-title').innerText = (lang==='vi'? 'Kế hoạch gợi ý / Suggested plan' : 'Suggested plan / Kế hoạch gợi ý');
+}
+
+document.getElementById('lang').addEventListener('change', (e)=> setLang(e.target.value));
+setLang('vi');
+document.getElementById('footer-year').innerText = new Date().getFullYear();
+
+function bmiCategory(bmi){
+  if(bmi<18.5) return 'Underweight';
+  if(bmi<25) return 'Normal';
+  if(bmi<30) return 'Overweight';
+  return 'Obese';
+}
+
+const mealsDB = {
+  common: [
+    {name_vi:'Phở gà (vừa)', name_en:'Chicken pho (medium)', cal:400},
+    {name_vi:'Cơm gà (vừa)', name_en:'Chicken rice (medium)', cal:600},
+    {name_vi:'Salad trộn', name_en:'Mixed salad', cal:250},
+    {name_vi:'Bún chả', name_en:'Grilled pork noodles', cal:550},
+    {name_vi:'Cá kho + cơm', name_en:'Braised fish + rice', cal:650},
+    {name_vi:'Súp rau củ', name_en:'Vegetable soup', cal:180},
+    {name_vi:'Trứng ốp la + bánh mì', name_en:'Fried eggs + bread', cal:350}
+  ]
+};
+
+function generateMealPlan(calTarget){
+  const plan = [];
+  for(let d=0; d<7; d++){
+    let day = {day:d+1, meals:[]};
+    const b = mealsDB.common[(d*2)%mealsDB.common.length];
+    const l = mealsDB.common[(d*3)%mealsDB.common.length];
+    const r = mealsDB.common[(d*4)%mealsDB.common.length];
+    day.meals.push(b); day.meals.push(l); day.meals.push(r);
+    plan.push(day);
+  }
+  return plan;
+}
+
+function generateWorkout(goal){
+  const base = [
+    {name_vi:'Đi bộ 30 phút', name_en:'30-min walk'},
+    {name_vi:'Chạy nhẹ 20 phút', name_en:'Light jog 20 min'},
+    {name_vi:'Tập sức mạnh: hít đất, squat 3×12', name_en:'Strength: pushups, squats 3×12'}
+  ];
+  if(goal==='lose') base.unshift({name_vi:'Cardio HIIT 20 phút', name_en:'20-min HIIT cardio'});
+  if(goal==='gain') base.push({name_vi:'Tập tạ: 4×8', name_en:'Weightlifting: 4×8'});
+  return base;
+}
+
+function estimateCalories(gender, age, height, weight, goal){
+  let s = (gender==='male')? 5 : -161;
+  let bmr = 10*weight + 6.25*height - 5*age + s;
+  let activity = 1.4;
+  let cal = Math.round(bmr * activity);
+  if(goal==='lose') cal -= 500;
+  if(goal==='gain') cal += 400;
+  return cal;
+}
+
+document.getElementById('gen').addEventListener('click', ()=>{
+  const age = parseInt(document.getElementById('age').value)||25;
+  const gender = document.getElementById('gender').value;
+  const height = parseFloat(document.getElementById('height').value)||170;
+  const weight = parseFloat(document.getElementById('weight').value)||65;
+  const goal = document.getElementById('goal').value;
+  const pref = document.getElementById('pref').value;
+
+  const bmi = (weight / ((height/100)*(height/100))).toFixed(1);
+  const calTarget = estimateCalories(gender, age, height, weight, goal);
+  const mealPlan = generateMealPlan(calTarget);
+  const workouts = generateWorkout(goal);
+
+  document.getElementById('result').style.display = 'block';
+  const summary = document.getElementById('summary');
+  summary.innerHTML = `<p><strong>BMI:</strong> ${bmi} — ${bmiCategory(bmi)} | <strong>Estimated daily calories:</strong> ${calTarget} kcal</p>`;
+
+  const mealsDiv = document.getElementById('meals');
+  mealsDiv.innerHTML = '<h4>Thực đơn 7 ngày (mẫu) / 7-day sample meal plan</h4>';
+  mealPlan.forEach(d=>{
+    const box = document.createElement('div'); box.className='meal';
+    box.innerHTML = '<strong>Ngày '+d.day+'</strong><br/>' + d.meals.map(m=> `${m.name_vi} — ${m.name_en} (${m.cal} kcal)`).join('<br/>');
+    mealsDiv.appendChild(box);
+  });
+
+  const wdiv = document.getElementById('workouts');
+  wdiv.innerHTML = '<h4>Kế hoạch tập luyện / Workout plan</h4>';
+  workouts.forEach(w=>{
+    const box = document.createElement('div'); box.className='workout';
+    box.innerHTML = `${w.name_vi} — ${w.name_en}`;
+    wdiv.appendChild(box);
+  });
+});
+
+document.getElementById('download').addEventListener('click', ()=>{
+  window.print();
+});
+</script>
+</body>
+</html>
